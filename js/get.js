@@ -11,9 +11,13 @@
 
   var CFG = window.APP_CONFIG || {};
   var apkUrl = String(CFG.apkUrl || '').trim();
+  var tagApkUrl = CFG.tagApkUrl !== false;
   var inAppFallback = CFG.inAppFallback !== false;
   var browserPkg = CFG.inAppBrowserPackage !== undefined ? String(CFG.inAppBrowserPackage) : '';
-  var leadTracking = Object.assign({ onLanding: false, onDownloadPage: true }, CFG.leadTracking || {});
+  var leadTracking = Object.assign({ onLanding: false, onDownloadPage: true, sendUtm: true }, CFG.leadTracking || {});
+
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
+  var STORE_KEY = 'tt18_tracking_v1';
 
   var $ = function (sel) { return document.querySelector(sel); };
 
@@ -35,6 +39,45 @@
 
   function absolute(url) {
     try { return new URL(url, window.location.href).href; } catch (e) { return url; }
+  }
+
+  // Same as sport-tv-it: UTM + fbclid go into the APK URL as well, so the
+  // file/CDN request carries the campaign labels.
+  function collectParams() {
+    var out = {};
+    try {
+      var stored = JSON.parse(window.sessionStorage.getItem(STORE_KEY) || '{}');
+      UTM_KEYS.concat(['fbclid']).forEach(function (key) {
+        if (stored[key]) out[key] = stored[key];
+      });
+    } catch (e) { /* private mode */ }
+
+    try {
+      var query = new URLSearchParams(window.location.search);
+      UTM_KEYS.concat(['fbclid']).forEach(function (key) {
+        var value = query.get(key);
+        if (value) out[key] = value;
+      });
+    } catch (e) { /* ignore */ }
+
+    try {
+      window.sessionStorage.setItem(STORE_KEY, JSON.stringify(out));
+    } catch (e) { /* private mode */ }
+    return out;
+  }
+
+  function withParams(url) {
+    if (!tagApkUrl) return url;
+    try {
+      var out = new URL(url, window.location.href);
+      var params = collectParams();
+      Object.keys(params).forEach(function (key) {
+        if (!out.searchParams.has(key)) out.searchParams.set(key, params[key]);
+      });
+      return out.href;
+    } catch (e) {
+      return url;
+    }
   }
 
   function buildIntent(url) {
@@ -87,7 +130,7 @@
 
   function updateLink(link) {
     var ready = !isPlaceholder(apkUrl);
-    link.setAttribute('href', ready ? apkUrl : '#');
+    link.setAttribute('href', ready ? withParams(apkUrl) : '#');
     if (ready) link.removeAttribute('aria-disabled');
     else link.setAttribute('aria-disabled', 'true');
     return ready;
@@ -118,7 +161,7 @@
 
         if (inAppFallback && inApp.active) {
           e.preventDefault();
-          openExternal(apkUrl);
+          openExternal(link.getAttribute('href') || withParams(apkUrl));
         }
       });
     }
@@ -142,7 +185,8 @@
     }
 
     console.info('[TT18 get] ready', {
-      apk: ready ? apkUrl : 'placeholder',
+      apk: ready ? withParams(apkUrl) : 'placeholder',
+      tracking: collectParams(),
       inApp: inApp.active,
       social: inApp.social
     });

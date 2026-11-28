@@ -21,40 +21,51 @@
 
   var cfg = Object.assign({}, defaults, CFG.leadEvent || {});
   cfg.params = Object.assign({}, defaults.params, (CFG.leadEvent && CFG.leadEvent.params) || {});
+  var leadTracking = Object.assign({ onLanding: false, onDownloadPage: true, sendUtm: true }, CFG.leadTracking || {});
 
   function fbqReady() {
     return typeof window.fbq === 'function';
   }
 
-  // UTM labels must survive the landing → get.html jump and land in the
-  // Lead payload, otherwise the event says "Lead" but not which ad made it.
-  // Fixed keys + get(): compatible with older Android WebViews.
-  var TRACKING_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+  // Same approach as sport-tv-it: merge the session copy with the current
+  // URL, then put UTM labels into the Lead payload and dataLayer.
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
   var STORAGE_KEY = 'tt18_tracking_v1';
 
-  function trackingParams() {
+  function readUtm() {
     var out = {};
+
     try {
-      var here = new URLSearchParams(window.location.search);
-      TRACKING_KEYS.forEach(function (key) {
-        var value = here.get(key);
+      var stored = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) || '{}');
+      UTM_KEYS.forEach(function (key) {
+        if (stored[key]) out[key] = stored[key];
+      });
+    } catch (e) { /* private mode */ }
+
+    try {
+      var query = new URLSearchParams(window.location.search);
+      UTM_KEYS.forEach(function (key) {
+        var value = query.get(key);
         if (value) out[key] = value;
       });
-      if (Object.keys(out).length) {
-        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(out));
-      } else {
-        var raw = window.sessionStorage.getItem(STORAGE_KEY);
-        var stored = raw ? JSON.parse(raw) || {} : {};
-        TRACKING_KEYS.forEach(function (key) {
-          if (stored[key]) out[key] = stored[key];
-        });
-      }
     } catch (e) { /* ignore */ }
+
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+    } catch (e) { /* private mode */ }
     return out;
   }
 
   function track(source) {
-    var params = Object.assign({}, cfg.params, trackingParams());
+    var params = Object.assign({}, cfg.params);
+
+    if (leadTracking.sendUtm !== false) {
+      var utm = readUtm();
+      UTM_KEYS.forEach(function (key) {
+        if (utm[key]) params[key] = utm[key];
+      });
+    }
+
     if (cfg.value) {
       params.value = cfg.value;
       if (cfg.currency) params.currency = cfg.currency;
@@ -85,11 +96,15 @@
       event: 'lead',
       lead_source: payload.source,
       lead_event: payload.event,
-      lead_params: params
+      lead_params: params,
+      utm_source: params.utm_source || '',
+      utm_medium: params.utm_medium || '',
+      utm_campaign: params.utm_campaign || '',
+      utm_content: params.utm_content || ''
     });
     document.dispatchEvent(new CustomEvent('app:lead', { detail: payload }));
     return payload;
   }
 
-  window.TT18Lead = { track: track, event: cfg };
+  window.TT18Lead = { track: track, event: cfg, readUtm: readUtm };
 })();

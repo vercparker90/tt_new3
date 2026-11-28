@@ -12,6 +12,9 @@ window.APP_CONFIG = {
   /* Landing CTAs open this page. Use "" to send them straight to apkUrl. */
   downloadPage: "get.html",
 
+  /* Add utm_* + fbclid to the APK URL itself (like sport-tv-it). */
+  tagApkUrl: true,
+
   /* Meta Pixel ID: digits only. Empty = pixel is not loaded. */
   fbPixelId: "1147227451293341",
 
@@ -38,7 +41,8 @@ window.APP_CONFIG = {
      is counted for the actual APK click on get.html. */
   leadTracking: {
     onLanding: false,
-    onDownloadPage: true
+    onDownloadPage: true,
+    sendUtm: true
   },
 
   /* Facebook / Instagram webview handling. */

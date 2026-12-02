@@ -10,8 +10,8 @@
   var defaults = {
     name: 'Lead',
     params: {
-      content_name: 'TikTok 18+ — Android APK',
-      content_category: 'download',
+      content_name: 'Mobile App — APK Download',
+      content_category: 'mobile_app',
       content_type: 'product'
     },
     value: 0,
@@ -21,6 +21,12 @@
 
   var cfg = Object.assign({}, defaults, CFG.leadEvent || {});
   cfg.params = Object.assign({}, defaults.params, (CFG.leadEvent && CFG.leadEvent.params) || {});
+
+  // Event payload must never contain the project/brand name, even if an old
+  // deployed config.js still has it. Keep Meta-facing data neutral.
+  cfg.params.content_name = 'Mobile App — APK Download';
+  cfg.params.content_category = 'mobile_app';
+  cfg.params.content_type = 'product';
   var leadTracking = Object.assign({ onLanding: false, onDownloadPage: true, sendUtm: true }, CFG.leadTracking || {});
 
   function fbqReady() {

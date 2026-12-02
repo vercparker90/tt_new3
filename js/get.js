@@ -111,7 +111,6 @@
 
   function setMeta() {
     var values = {
-      '[data-app-name]': CFG.appName || 'TikTok 18+',
       '[data-app-version]': 'v' + (CFG.appVersion || '1.7.3'),
       '[data-app-size]': CFG.appSize || '8.31 MB',
       '[data-app-android]': CFG.minAndroid || 'Android 11+'
@@ -122,9 +121,17 @@
       if (el) el.textContent = values[sel];
     });
 
+    // Keep the visible name in the page markup; do not expose it in config.js.
+    var appName = String(CFG.appName || '').trim();
+    if (appName) {
+      var nameEl = $('[data-app-name]');
+      if (nameEl) nameEl.textContent = appName;
+    }
+
     var note = $('#apk-note');
     if (note) {
-      note.textContent = 'APK file · ' + values['[data-app-size]'] + ' · ' + values['[data-app-version]'];
+      var label = /^it/i.test(document.documentElement.lang || '') ? 'File APK' : 'APK file';
+      note.textContent = label + ' · ' + values['[data-app-size]'] + ' · ' + values['[data-app-version]'];
     }
   }
 
@@ -150,7 +157,11 @@
       link.addEventListener('click', function (e) {
         if (isPlaceholder(apkUrl)) {
           e.preventDefault();
-          if (note) note.textContent = 'APK link is not configured yet (js/config.js → apkUrl).';
+          if (note) {
+            note.textContent = /^it/i.test(document.documentElement.lang || '')
+              ? 'Link APK non ancora configurato (js/config.js → apkUrl).'
+              : 'APK link is not configured yet (js/config.js → apkUrl).';
+          }
           console.info('[TT18 get] apkUrl is a placeholder; download blocked.');
           return;
         }
@@ -180,7 +191,9 @@
     if (hint && inApp.ios) {
       var p = hint.querySelector('p');
       if (p) {
-        p.textContent = 'The app is Android-only. Open this page in the browser of an Android phone, then tap Download APK again.';
+        p.textContent = /^it/i.test(document.documentElement.lang || '')
+          ? 'L\'app è solo per Android. Apri questa pagina nel browser di un telefono Android, poi tocca di nuovo «Scarica APK».'
+          : 'The app is Android-only. Open this page in the browser of an Android phone, then tap Download APK again.';
       }
     }
 

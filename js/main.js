@@ -32,7 +32,7 @@
 
   // Same list as sport-tv-it. URLSearchParams.get() is used instead of
   // forEach() so older Android WebViews keep the parameters as well.
-  var TRACKING_KEYS = ['fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
+  var TRACKING_KEYS = ['id', 'fbclid', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
   var STORAGE_KEY = 'tt18_tracking_v1';
 
   function readUrlTracking() {

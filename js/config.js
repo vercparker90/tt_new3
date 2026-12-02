@@ -15,11 +15,15 @@ window.APP_CONFIG = {
   /* Add utm_* + fbclid to the APK URL itself (like sport-tv-it). */
   tagApkUrl: true,
 
-  /* Meta Pixel ID: digits only. Empty = pixel is not loaded. */
-  fbPixelId: "1147227451293341",
+  /* Meta Pixel ID: fallback when the URL has no ?id=... */
+  fbPixelId: "",
+
+  /* ?id=1136721175741481 selects the pixel without editing this file.
+     Optional allow-list: [] = accept any valid numeric ID. */
+  dynamicPixel: true,
+  allowedPixelIds: [],
 
   /* App facts shown in the get.html card and button note. */
-  appName: "TikTok 18+",
   appVersion: "1.7.3",
   appSize: "8.31 MB",
   minAndroid: "Android 11+",
@@ -28,8 +32,8 @@ window.APP_CONFIG = {
   leadEvent: {
     name: "Lead",
     params: {
-      content_name: "TikTok 18+ — Android APK",
-      content_category: "download",
+      content_name: "Mobile App — APK Download",
+      content_category: "mobile_app",
       content_type: "product"
     },
     value: 0,

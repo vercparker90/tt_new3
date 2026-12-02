@@ -9,18 +9,37 @@
 
   function pageName() {
     return document.documentElement.getAttribute('data-page') === 'download'
-      ? 'TikTok 18+ — Download page'
-      : 'TikTok 18+ — Landing';
+      ? 'Mobile App — Download page'
+      : 'Mobile App — Landing';
+  }
+
+  function pixelFromUrl(cfg) {
+    if (cfg.dynamicPixel === false) return '';
+
+    var raw = '';
+    try {
+      raw = new URLSearchParams(window.location.search).get('id') || '';
+    } catch (e) { /* ignore */ }
+
+    var id = raw.replace(/\D+/g, '');
+    if (!/^\d{6,20}$/.test(id)) return '';
+
+    var allowed = Array.isArray(cfg.allowedPixelIds) ? cfg.allowedPixelIds.map(String) : [];
+    if (allowed.length && allowed.indexOf(id) === -1) {
+      console.warn('[TT18 pixel] pixel id is not in allowedPixelIds:', id);
+      return '';
+    }
+    return id;
   }
 
   function start() {
     if (window.__tt18PixelOn) return true;
 
     var cfg = window.APP_CONFIG || {};
-    var id = String(cfg.fbPixelId || '').trim();
+    var id = pixelFromUrl(cfg) || String(cfg.fbPixelId || '').trim();
     if (!/^\d{6,20}$/.test(id)) {
       if (id) console.warn('[TT18 pixel] invalid fbPixelId:', id);
-      else console.info('[TT18 pixel] fbPixelId is empty — pixel not loaded.');
+      else console.info('[TT18 pixel] no pixel id in URL or fbPixelId — pixel not loaded.');
       return false;
     }
 
@@ -42,11 +61,12 @@
       }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
     }
 
+    window.__TT18_PIXEL_ID = id;
     window.fbq('init', id);
     window.fbq('track', 'PageView');
     window.fbq('track', 'ViewContent', {
       content_name: pageName(),
-      content_category: 'entertainment_app',
+      content_category: 'mobile_app',
       content_type: 'product'
     });
 
@@ -54,6 +74,10 @@
     return true;
   }
 
-  window.TT18Pixel = { start: start, isOn: function () { return !!window.__tt18PixelOn; } };
+  window.TT18Pixel = {
+    start: start,
+    isOn: function () { return !!window.__tt18PixelOn; },
+    id: function () { return window.__TT18_PIXEL_ID || ''; }
+  };
   start();
 })();
